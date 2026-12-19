@@ -91,17 +91,24 @@ private final class MarkupCanvasView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        image.draw(in: imageRect(), from: .zero, operation: .copy, fraction: 1)
+        let contentRect = imageRect()
+        image.draw(in: contentRect, from: .zero, operation: .copy, fraction: 1)
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(rect: contentRect).addClip()
         drawStrokes(strokes)
         if !currentPoints.isEmpty { drawStrokes([Stroke(points: currentPoints, color: .systemRed, width: 4)]) }
+        NSGraphicsContext.restoreGraphicsState()
     }
 
     override func mouseDown(with event: NSEvent) {
-        currentPoints = [convert(event.locationInWindow, from: nil)]
+        let point = convert(event.locationInWindow, from: nil)
+        guard imageRect().contains(point) else { return }
+        currentPoints = [point]
         needsDisplay = true
     }
 
     override func mouseDragged(with event: NSEvent) {
+        guard !currentPoints.isEmpty else { return }
         currentPoints.append(convert(event.locationInWindow, from: nil))
         needsDisplay = true
     }
