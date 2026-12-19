@@ -24,6 +24,8 @@ SnapLite 是一款轻量化的原生 macOS 截图工具，使用 AppKit、`CGWin
 open outputs/SnapLite.app
 ```
 
+已发布的 arm64 构建可从 [GitHub Releases](https://github.com/sundaysebasidian-byte/SnapLite/releases/tag/v0.1.0) 下载。
+
 构建脚本会生成一个 ad-hoc 签名的 arm64 `.app`。在“系统设置 → 隐私与安全性 → 屏幕录制”中为 SnapLite 开启权限后，区域截图才能读取屏幕内容。正式分发还需要开发者证书、签名和 notarization。
 
 ## 验证
