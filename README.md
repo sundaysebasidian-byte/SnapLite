@@ -40,6 +40,7 @@ open outputs/SnapLite.app
 ```bash
 swift build -c release
 ./Scripts/smoke_test.sh
+./Scripts/api_smoke.sh
 plutil -lint outputs/SnapLite.app/Contents/Info.plist
 codesign --verify --deep --strict outputs/SnapLite.app
 ```
