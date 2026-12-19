@@ -2,10 +2,14 @@
 set -euo pipefail
 ROOT="${0:A:h}/.."
 cd "$ROOT"
-swift build -c release
+swift build -c release --arch arm64
+swift build -c release --arch x86_64
 APP="$ROOT/outputs/SnapLite.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$ROOT/.build/arm64-apple-macosx/release/SnapLite" "$APP/Contents/MacOS/SnapLite"
+lipo -create \
+  "$ROOT/.build/arm64-apple-macosx/release/SnapLite" \
+  "$ROOT/.build/x86_64-apple-macosx/release/SnapLite" \
+  -output "$APP/Contents/MacOS/SnapLite"
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">

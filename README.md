@@ -28,7 +28,7 @@ open outputs/SnapLite.app
 
 已发布的 arm64 构建可从 [GitHub Releases](https://github.com/sundaysebasidian-byte/SnapLite/releases/tag/v0.1.0) 下载。
 
-构建脚本会生成一个 ad-hoc 签名的 arm64 `.app`。在“系统设置 → 隐私与安全性 → 屏幕录制”中为 SnapLite 开启权限后，区域截图才能读取屏幕内容。正式分发还需要开发者证书、签名和 notarization。
+构建脚本会分别构建 arm64 与 x86_64，再合成为 universal 二进制，并生成一个 ad-hoc 签名的 `.app`。在“系统设置 → 隐私与安全性 → 屏幕录制”中为 SnapLite 开启权限后，区域截图才能读取屏幕内容。正式分发还需要开发者证书、签名和 notarization。
 
 ## 验证
 
@@ -47,7 +47,7 @@ SnapLite 将截图动作保持在一次拖动和一个预览窗口内，避免�
 
 ## 已知限制
 
-- 当前版本为 arm64 构建，Intel Mac 需要在 Intel 机器上重新构建
+- 当前 release 为 universal 构建，覆盖 Apple Silicon 与 Intel Mac
 - 截图依赖 macOS Screen Recording 权限
 - 当前未加入 OCR、滚动截图、视频录制和云同步
 - 区域截图使用系统屏幕坐标，复杂显示器排列和缩放组合应在目标机器上再验收

@@ -2,7 +2,7 @@
 
 ## 当前构建的空闲采样
 
-在当前 arm64 Mac 上使用 `Scripts/measure_idle.sh` 采样 10 次，间隔 0.5 秒。采样前已关闭首次启动提示，应用保持状态栏空闲。
+在当前 arm64 Mac 上使用 `Scripts/measure_idle.sh` 采样 10 次，间隔 0.5 秒。采样前已关闭首次启动提示，应用保持状态栏空闲。release 包本身同时包含 arm64 与 x86_64 slice。
 
 ```text
 sample,cpu_percent,rss_kb
