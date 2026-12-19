@@ -20,10 +20,6 @@ final class PreviewWindow: NSWindow {
         delegate = self
     }
 
-    override func close() {
-        onClose()
-        super.close()
-    }
 }
 
 extension PreviewWindow: NSWindowDelegate {

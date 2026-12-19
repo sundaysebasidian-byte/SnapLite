@@ -4,6 +4,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var hotkeyMonitor: Any?
+    private var localHotkeyMonitor: Any?
     private let captureService = CaptureService()
     private var previewWindow: PreviewWindow?
     private var overlayWindows: [CaptureOverlayWindow] = []
@@ -18,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         if let hotkeyMonitor { NSEvent.removeMonitor(hotkeyMonitor) }
+        if let localHotkeyMonitor { NSEvent.removeMonitor(localHotkeyMonitor) }
     }
 
     private func configureStatusItem() {
@@ -43,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if event.keyCode == 19 { self.startSelection() } // 2
             if event.keyCode == 20 { self.captureFullScreen() } // 3
         }
-        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        localHotkeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
             if flags.contains([.command, .shift]), event.keyCode == 19 { self.startSelection(); return nil }
@@ -69,7 +71,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func finishSelection(rect: CGRect) {
         cancelSelection()
         guard rect.width > 4, rect.height > 4 else { return }
-        guard let image = captureService.capture(rect: rect) else { return }
+        guard let image = captureService.capture(rect: rect) else {
+            showPermissionHintIfNeeded()
+            return
+        }
         present(image: image)
     }
 
@@ -80,7 +85,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func captureFullScreen() {
         guard let screen = NSScreen.main,
-              let image = captureService.capture(rect: screen.frame) else { return }
+              let image = captureService.capture(rect: screen.frame) else {
+            showPermissionHintIfNeeded()
+            return
+        }
         present(image: image)
     }
 
@@ -101,6 +109,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
               let png = bitmap.representation(using: .png, properties: [:]) else { return }
         let url = preferences.saveDirectory.appendingPathComponent("last.png")
         try? png.write(to: url, options: .atomic)
+    }
+
+    private func showPermissionHintIfNeeded() {
+        guard #available(macOS 10.15, *), !CGPreflightScreenCaptureAccess() else { return }
+        let alert = NSAlert()
+        alert.messageText = "需要屏幕录制权限"
+        alert.informativeText = "请在系统设置 → 隐私与安全性 → 屏幕录制中允许 SnapLite，然后再次尝试截图。"
+        alert.addButton(withTitle: "知道了")
+        alert.runModal()
     }
 
     @objc private func openLastCapture() {
