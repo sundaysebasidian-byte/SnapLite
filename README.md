@@ -7,6 +7,11 @@ SnapLite 是一款轻量化的原生 macOS 截图工具，使用 AppKit、`CGWin
 - `⇧⌘2` 区域截图，拖动时显示尺寸和蓝色选区边框
 - `⇧⌘3` 全屏截图
 - 状态栏菜单支持当前窗口截图
+- 预览窗口提供红色自由笔标注、撤销和标注图保存
+- Vision OCR 识别中英文并自动复制结果
+- 3 秒延时区域截图
+- 滚动截图手动分段采集和纵向拼接
+- AVCaptureScreenInput 屏幕视频录制，保存到 `~/Movies/SnapLite`
 - 自动复制到系统剪贴板
 - 自动保存最近截图到 `~/Pictures/SnapLite/last.png`
 - 预览窗口支持再次复制和保存带时间戳的 PNG
@@ -26,7 +31,7 @@ SnapLite 是一款轻量化的原生 macOS 截图工具，使用 AppKit、`CGWin
 open outputs/SnapLite.app
 ```
 
-已发布的 arm64 构建可从 [GitHub Releases](https://github.com/sundaysebasidian-byte/SnapLite/releases/tag/v0.1.0) 下载。
+已发布的 universal 构建可从 [GitHub Releases](https://github.com/sundaysebasidian-byte/SnapLite/releases/tag/v0.1.0) 下载。
 
 构建脚本会分别构建 arm64 与 x86_64，再合成为 universal 二进制，并生成一个 ad-hoc 签名的 `.app`。在“系统设置 → 隐私与安全性 → 屏幕录制”中为 SnapLite 开启权限后，区域截图才能读取屏幕内容。正式分发还需要开发者证书、签名和 notarization。
 
@@ -43,13 +48,13 @@ codesign --verify --deep --strict outputs/SnapLite.app
 
 ## 设计取舍
 
-SnapLite 将截图动作保持在一次拖动和一个预览窗口内，避免复杂编辑器阻塞主流程。应用不创建定时器、不轮询屏幕、不上传图像，空闲时只保留状态栏与快捷键监听。截图完成后才创建图像、写入 PNG 和预览窗口，因此内存峰值与截图尺寸相关。
+SnapLite 将截图动作保持在一次拖动和一个预览窗口内，避免复杂编辑器阻塞主流程。应用只在延时截图时创建一个短生命周期定时器，不轮询屏幕、不上传图像，空闲时只保留状态栏与快捷键监听。截图完成后才创建图像、写入 PNG 和预览窗口，因此内存峰值与截图尺寸相关。
 
 ## 已知限制
 
 - 当前 release 为 universal 构建，覆盖 Apple Silicon 与 Intel Mac
 - 截图依赖 macOS Screen Recording 权限
-- 当前未加入 OCR、滚动截图、视频录制和云同步
+- 当前未加入云同步、自动滚动网页控制和音频录制
 - 区域截图使用系统屏幕坐标，复杂显示器排列和缩放组合应在目标机器上再验收
 - 90% CPU/内存下降无法脱离基线、机器和截图尺寸直接保证。本版本通过移除常驻轮询和网络层降低空闲开销，但正式指标需要在目标机用 Instruments 或统一采样脚本测量
 
@@ -60,3 +65,5 @@ SnapLite 将截图动作保持在一次拖动和一个预览窗口内，避免�
 ## 优化轮次
 
 十轮流畅度与动效/性能检查记录在 [`OPTIMIZATION_ROUNDS.md`](OPTIMIZATION_ROUNDS.md)。
+
+新功能逐项验证记录在 [`FEATURE_VALIDATION.md`](FEATURE_VALIDATION.md)。

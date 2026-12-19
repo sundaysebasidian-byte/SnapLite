@@ -19,4 +19,10 @@ final class Preferences {
         let url = saveDirectory.appendingPathComponent("last.png")
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
+
+    var videoDirectory: URL {
+        let directory = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].appendingPathComponent("SnapLite", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
 }
