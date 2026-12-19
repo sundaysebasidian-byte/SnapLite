@@ -32,18 +32,19 @@ private final class CaptureOverlayView: NSView {
         self.onComplete = onComplete
         self.cancel = cancel
         super.init(frame: frame)
-        wantsLayer = true
-        layer?.backgroundColor = NSColor.black.withAlphaComponent(0.28).cgColor
+        wantsLayer = false
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+        NSColor.black.withAlphaComponent(0.28).setFill()
+        dirtyRect.fill()
         guard let startPoint, let currentPoint else { return }
         let selection = CGRect(x: min(startPoint.x, currentPoint.x), y: min(startPoint.y, currentPoint.y), width: abs(currentPoint.x - startPoint.x), height: abs(currentPoint.y - startPoint.y))
         NSColor.clear.setFill()
-        selection.fill(using: .copy)
+        selection.fill(using: .clear)
         NSColor.systemBlue.withAlphaComponent(0.95).setStroke()
         let path = NSBezierPath(rect: selection)
         path.lineWidth = 2
