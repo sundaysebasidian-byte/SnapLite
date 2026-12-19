@@ -1,0 +1,58 @@
+# SnapLite
+
+SnapLite 是一款轻量化的原生 macOS 截图工具，使用 AppKit、`CGWindowListCreateImage` 和状态栏菜单实现。它把系统截图的快捷键习惯、区域选择反馈和常用的复制/保存流程收在一个小型应用里。
+
+## 已实现
+
+- `⇧⌘2` 区域截图，拖动时显示尺寸和蓝色选区边框
+- `⇧⌘3` 全屏截图
+- 自动复制到系统剪贴板
+- 自动保存最近截图到 `~/Pictures/SnapLite/last.png`
+- 预览窗口支持再次复制和保存带时间戳的 PNG
+- 状态栏菜单、最近截图、首次启动提示
+- `Esc` 取消区域选择
+- 多屏覆盖窗口和全空间显示
+- Screen Recording 权限缺失时自动发起系统授权请求
+- 纯 AppKit 实现，无常驻轮询、无网络请求、无第三方运行时
+
+## 本地构建
+
+当前环境只有 Command Line Tools，因此使用 Swift Package Manager 构建。需要 macOS 13 或更高版本。
+
+```bash
+./Scripts/build_app.sh
+open outputs/SnapLite.app
+```
+
+构建脚本会生成一个 ad-hoc 签名的 arm64 `.app`。在“系统设置 → 隐私与安全性 → 屏幕录制”中为 SnapLite 开启权限后，区域截图才能读取屏幕内容。正式分发还需要开发者证书、签名和 notarization。
+
+## 验证
+
+```bash
+swift build -c release
+./Scripts/smoke_test.sh
+plutil -lint outputs/SnapLite.app/Contents/Info.plist
+codesign --verify --deep --strict outputs/SnapLite.app
+```
+
+当前机器的 Command Line Tools 不提供 XCTest 模块，所以没有伪造 `swift test` 结果。`Scripts/smoke_test.sh` 做编译产物和可执行文件检查，应用包还会做 plist 与签名校验。真实截图路径需要用户授予屏幕录制权限后，在带图形界面的 macOS 会话中手动触发一次。
+
+## 设计取舍
+
+SnapLite 将截图动作保持在一次拖动和一个预览窗口内，避免复杂编辑器阻塞主流程。应用不创建定时器、不轮询屏幕、不上传图像，空闲时只保留状态栏与快捷键监听。截图完成后才创建图像、写入 PNG 和预览窗口，因此内存峰值与截图尺寸相关。
+
+## 已知限制
+
+- 当前版本为 arm64 构建，Intel Mac 需要在 Intel 机器上重新构建
+- 截图依赖 macOS Screen Recording 权限
+- 当前未加入 OCR、滚动截图、视频录制和云同步
+- 区域截图使用系统屏幕坐标，复杂显示器排列和缩放组合应在目标机器上再验收
+- 90% CPU/内存下降无法脱离基线、机器和截图尺寸直接保证。本版本通过移除常驻轮询和网络层降低空闲开销，但正式指标需要在目标机用 Instruments 或统一采样脚本测量
+
+## 调试轮次
+
+十轮定向检查记录在 [`DEBUG_ROUNDS.md`](DEBUG_ROUNDS.md)。
+
+## 优化轮次
+
+十轮流畅度与动效/性能检查记录在 [`OPTIMIZATION_ROUNDS.md`](OPTIMIZATION_ROUNDS.md)。
