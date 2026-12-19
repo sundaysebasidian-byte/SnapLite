@@ -155,6 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.present(image: image)
         } onCancel: { [weak self] in
             self?.scrollSession = nil
+            self?.showPermissionHintIfNeeded()
         }
         scrollSession = session
         session.start()
