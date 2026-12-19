@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "区域截图  ⇧⌘2", action: #selector(startSelection), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "全屏截图  ⇧⌘3", action: #selector(captureFullScreen), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "当前窗口截图", action: #selector(captureActiveWindow), keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "打开最近截图", action: #selector(openLastCapture), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "偏好设置…", action: #selector(showPreferences), keyEquivalent: ","))
@@ -86,6 +87,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func captureFullScreen() {
         guard let screen = NSScreen.main,
               let image = captureService.capture(rect: screen.frame) else {
+            showPermissionHintIfNeeded()
+            return
+        }
+        present(image: image)
+    }
+
+    @objc private func captureActiveWindow() {
+        guard let image = captureService.captureActiveWindow() else {
             showPermissionHintIfNeeded()
             return
         }
