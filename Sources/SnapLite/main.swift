@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         configureStatusItem()
         installHotkeys()
         showWelcomeIfNeeded()
+        showUITestFixtureIfRequested()
+        scheduleUITestActionIfRequested()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -69,27 +71,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func startSelection() {
+        writeUITestLog("startSelection screens=\(NSScreen.screens.count)")
         guard overlayWindows.isEmpty else { return }
+        NSApp.activate(ignoringOtherApps: true)
         overlayWindows = NSScreen.screens.map { screen in
             let overlay = CaptureOverlayWindow(screen: screen) { [weak self] rect in
                 self?.finishSelection(rect: rect)
             } cancel: { [weak self] in
                 self?.cancelSelection()
             }
+            overlay.isReleasedWhenClosed = false
             overlay.orderFrontRegardless()
+            overlay.makeKey()
+            writeUITestLog("overlay visible=\(overlay.isVisible) frame=\(overlay.frame)")
             return overlay
         }
-        NSApp.activate(ignoringOtherApps: true)
+        writeUITestLog("overlays=\(overlayWindows.count)")
     }
 
     private func finishSelection(rect: CGRect) {
         cancelSelection()
         guard rect.width > 4, rect.height > 4 else { return }
-        guard let image = captureService.capture(rect: rect) else {
-            showPermissionHintIfNeeded()
-            return
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard let image = await self.captureService.capture(rect: rect) else {
+                self.showPermissionHintIfNeeded()
+                return
+            }
+            self.present(image: image)
         }
-        present(image: image)
     }
 
     private func cancelSelection() {
@@ -98,20 +108,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func captureFullScreen() {
-        guard let screen = NSScreen.main,
-              let image = captureService.capture(rect: screen.frame) else {
-            showPermissionHintIfNeeded()
-            return
+        guard let screen = NSScreen.main else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard let image = await self.captureService.capture(rect: screen.frame) else {
+                self.showPermissionHintIfNeeded()
+                return
+            }
+            self.present(image: image)
         }
-        present(image: image)
     }
 
     @objc private func captureActiveWindow() {
-        guard let image = captureService.captureActiveWindow() else {
-            showPermissionHintIfNeeded()
-            return
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard let image = await self.captureService.captureActiveWindow() else {
+                self.showPermissionHintIfNeeded()
+                return
+            }
+            self.present(image: image)
         }
-        present(image: image)
     }
 
     @objc private func captureDelayedSelection() {
@@ -135,16 +151,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func captureScroll() {
         guard overlayWindows.isEmpty else { return }
+        NSApp.activate(ignoringOtherApps: true)
         overlayWindows = NSScreen.screens.map { screen in
             let overlay = CaptureOverlayWindow(screen: screen) { [weak self] rect in
                 self?.finishScrollSelection(rect: rect)
             } cancel: { [weak self] in
                 self?.cancelSelection()
             }
+            overlay.isReleasedWhenClosed = false
             overlay.orderFrontRegardless()
+            overlay.makeKey()
+            writeUITestLog("scroll overlay visible=\(overlay.isVisible) frame=\(overlay.frame)")
             return overlay
         }
-        NSApp.activate(ignoringOtherApps: true)
     }
 
     private func finishScrollSelection(rect: CGRect) {
@@ -166,19 +185,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             videoRecorder.stop()
             return
         }
-        if #available(macOS 10.15, *), !CGPreflightScreenCaptureAccess() {
-            CGRequestScreenCaptureAccess()
-            showPermissionHintIfNeeded()
-            return
-        }
         let recorder = VideoRecorder(directory: preferences.videoDirectory)
         guard recorder.start(onFinish: { [weak self] url in
             self?.recordMenuItem?.title = "开始录屏"
             self?.videoRecorder = nil
             if let url {
+                self?.writeUITestLog("video finished \(url.path)")
                 self?.showRecordingFinished(url)
+            } else {
+                self?.writeUITestLog("video failed")
+                self?.showRecordingError()
             }
         }) else {
+            writeUITestLog("video start rejected")
             showRecordingError()
             return
         }
@@ -252,6 +271,66 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         preferences.hasShownWelcome = true
         DispatchQueue.main.async { [weak self] in
             self?.showPreferences()
+        }
+    }
+
+    private func showUITestFixtureIfRequested() {
+        guard ProcessInfo.processInfo.environment["SNAPLITE_UI_TEST"] == "1" || UserDefaults.standard.bool(forKey: "SnapLite.uiTest") else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let image = NSImage(size: NSSize(width: 960, height: 600))
+            image.lockFocus()
+            NSColor(calibratedWhite: 0.96, alpha: 1).setFill()
+            NSRect(x: 0, y: 0, width: 960, height: 600).fill()
+            let titleAttributes: [NSAttributedString.Key: Any] = [.font: NSFont.boldSystemFont(ofSize: 42), .foregroundColor: NSColor.systemBlue]
+            "SnapLite OCR 123".draw(at: NSPoint(x: 70, y: 410), withAttributes: titleAttributes)
+            let bodyAttributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 24), .foregroundColor: NSColor.labelColor]
+            "标注、OCR、延时截图、滚动拼接和录屏".draw(at: NSPoint(x: 74, y: 350), withAttributes: bodyAttributes)
+            NSColor.systemOrange.setFill()
+            NSBezierPath(roundedRect: NSRect(x: 70, y: 150, width: 420, height: 90), xRadius: 18, yRadius: 18).fill()
+            NSColor.systemGreen.setFill()
+            NSBezierPath(roundedRect: NSRect(x: 540, y: 150, width: 260, height: 90), xRadius: 18, yRadius: 18).fill()
+            image.unlockFocus()
+            self.present(image: image)
+        }
+    }
+
+    private func scheduleUITestActionIfRequested() {
+        let action = ProcessInfo.processInfo.environment["SNAPLITE_UI_TEST_ACTION"] ?? UserDefaults.standard.string(forKey: "SnapLite.uiTestAction")
+        guard let action, !action.isEmpty else { return }
+        writeUITestLog("scheduled \(action)")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self else { return }
+            self.writeUITestLog("running \(action)")
+            switch action {
+            case "delay":
+                self.captureDelayedSelection()
+            case "scroll":
+                self.captureScroll()
+            case "capture":
+                self.captureFullScreen()
+            case "video":
+                self.toggleVideoRecording()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                    guard let self, self.videoRecorder?.isRecording == true else { return }
+                    self.toggleVideoRecording()
+                }
+            default:
+                break
+            }
+        }
+    }
+
+    private func writeUITestLog(_ message: String) {
+        guard ProcessInfo.processInfo.environment["SNAPLITE_UI_TEST"] == "1" || UserDefaults.standard.bool(forKey: "SnapLite.uiTest") else { return }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("snaplite-uitest.log")
+        let line = "\(Date()) \(message)\n"
+        if let data = line.data(using: .utf8), let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(data)
+            try? handle.close()
+        } else {
+            try? line.write(to: url, atomically: true, encoding: .utf8)
         }
     }
 }

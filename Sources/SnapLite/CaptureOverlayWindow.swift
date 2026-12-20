@@ -6,7 +6,8 @@ final class CaptureOverlayWindow: NSWindow {
 
     init(screen: NSScreen, onComplete: @escaping (CGRect) -> Void, cancel: @escaping () -> Void) {
         overlayView = CaptureOverlayView(frame: CGRect(origin: .zero, size: screen.frame.size), onComplete: onComplete, cancel: cancel)
-        super.init(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false, screen: screen)
+        super.init(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        setFrame(screen.frame, display: false)
         isOpaque = false
         backgroundColor = .clear
         level = .screenSaver

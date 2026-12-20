@@ -17,12 +17,15 @@ final class ScrollCaptureSession {
     }
 
     func start() {
-        guard let first = captureService.capture(rect: rect) else {
-            onCancel()
-            return
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard let first = await self.captureService.capture(rect: self.rect) else {
+                self.onCancel()
+                return
+            }
+            self.images = [first]
+            self.showPanel()
         }
-        images = [first]
-        showPanel()
     }
 
     private func showPanel() {
@@ -33,9 +36,11 @@ final class ScrollCaptureSession {
     }
 
     private func captureNext() {
-        guard let image = captureService.capture(rect: rect) else { return }
-        images.append(image)
-        panel?.count = images.count
+        Task { @MainActor [weak self] in
+            guard let self, let image = await self.captureService.capture(rect: self.rect) else { return }
+            self.images.append(image)
+            self.panel?.count = self.images.count
+        }
     }
 
     private func finish() {

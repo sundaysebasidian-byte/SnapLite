@@ -37,7 +37,7 @@ struct VideoSmoke {
     }
 }
 SWIFT
-swiftc -parse-as-library "$ROOT/Sources/SnapLite/VideoRecorder.swift" "$TMP_DIR/video.swift" -framework AppKit -framework AVFoundation -o "$TMP_DIR/video"
+swiftc -parse-as-library "$ROOT/Sources/SnapLite/VideoRecorder.swift" "$TMP_DIR/video.swift" -framework AppKit -framework AVFoundation -framework ScreenCaptureKit -o "$TMP_DIR/video"
 "$TMP_DIR/video" | grep -F 'recording=false' >/dev/null
 cat > "$TMP_DIR/stitch.swift" <<'SWIFT'
 import AppKit

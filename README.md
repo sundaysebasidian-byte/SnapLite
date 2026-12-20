@@ -1,6 +1,6 @@
 # SnapLite
 
-SnapLite 是一款轻量化的原生 macOS 截图工具，使用 AppKit、`CGWindowListCreateImage` 和状态栏菜单实现。它把系统截图的快捷键习惯、区域选择反馈和常用的复制/保存流程收在一个小型应用里。
+SnapLite 是一款轻量化的原生 macOS 截图工具，使用 AppKit、ScreenCaptureKit 和状态栏菜单实现。macOS 15.2 及以上优先使用 ScreenCaptureKit，旧系统保留 Core Graphics 回退路径。它把系统截图的快捷键习惯、区域选择反馈和常用的复制/保存流程收在一个小型应用里。
 
 ## 已实现
 
@@ -11,7 +11,7 @@ SnapLite 是一款轻量化的原生 macOS 截图工具，使用 AppKit、`CGWin
 - Vision OCR 识别中英文并自动复制结果
 - 3 秒延时区域截图
 - 滚动截图手动分段采集和纵向拼接
-- AVCaptureScreenInput 屏幕视频录制，保存到 `~/Movies/SnapLite`
+- macOS 15+ 使用 ScreenCaptureKit 录屏，旧系统使用 AVCaptureScreenInput，保存到 `~/Movies/SnapLite`
 - 自动复制到系统剪贴板
 - 自动保存最近截图到 `~/Pictures/SnapLite/last.png`
 - 预览窗口支持再次复制和保存带时间戳的 PNG
@@ -19,7 +19,7 @@ SnapLite 是一款轻量化的原生 macOS 截图工具，使用 AppKit、`CGWin
 - 状态栏菜单、最近截图、首次启动提示
 - `Esc` 取消区域选择
 - 多屏覆盖窗口和全空间显示
-- Screen Recording 权限缺失时自动发起系统授权请求
+- 屏幕录制权限缺失时显示系统设置路径和失败提示
 - 纯 AppKit 实现，无常驻轮询、无网络请求、无第三方运行时
 
 ## 本地构建
@@ -31,7 +31,7 @@ SnapLite 是一款轻量化的原生 macOS 截图工具，使用 AppKit、`CGWin
 open outputs/SnapLite.app
 ```
 
-已发布的 universal 构建可从 [GitHub Releases](https://github.com/sundaysebasidian-byte/SnapLite/releases/tag/v0.2.0) 下载。
+已发布的 universal 构建可从 [GitHub Releases](https://github.com/sundaysebasidian-byte/SnapLite/releases/tag/v0.2.1) 下载。
 
 构建脚本会分别构建 arm64 与 x86_64，再合成为 universal 二进制，并生成一个 ad-hoc 签名的 `.app`。在“系统设置 → 隐私与安全性 → 屏幕录制”中为 SnapLite 开启权限后，区域截图才能读取屏幕内容。正式分发还需要开发者证书、签名和 notarization。
 
@@ -45,7 +45,7 @@ plutil -lint outputs/SnapLite.app/Contents/Info.plist
 codesign --verify --deep --strict outputs/SnapLite.app
 ```
 
-当前机器的 Command Line Tools 不提供 XCTest 模块，所以没有伪造 `swift test` 结果。`Scripts/smoke_test.sh` 做编译产物和可执行文件检查，应用包还会做 plist 与签名校验。真实截图路径需要用户授予屏幕录制权限后，在带图形界面的 macOS 会话中手动触发一次。
+当前机器的 Command Line Tools 不提供 XCTest 模块，所以没有伪造 `swift test` 结果。`Scripts/smoke_test.sh` 做编译产物和可执行文件检查，应用包还会做 plist 与签名校验。真实截图、标注、OCR、延时和滚动路径已经在解锁图形会话中验证。录屏仍需要在“系统设置 → 隐私与安全性 → 屏幕与系统音频录制”中为 SnapLite 打开开关后才能生成 MOV。
 
 ## 设计取舍
 
@@ -55,7 +55,7 @@ SnapLite 将截图动作保持在一次拖动和一个预览窗口内，避免�
 
 - 当前 release 为 universal 构建，覆盖 Apple Silicon 与 Intel Mac
 - 截图依赖 macOS Screen Recording 权限
-- 当前未加入云同步、自动滚动网页控制和音频录制
+- 当前未加入云同步、自动滚动网页控制、自动内容去重和音频录制
 - 区域截图使用系统屏幕坐标，复杂显示器排列和缩放组合应在目标机器上再验收
 - 90% CPU/内存下降无法脱离基线、机器和截图尺寸直接保证。本版本通过移除常驻轮询和网络层降低空闲开销，但正式指标需要在目标机用 Instruments 或统一采样脚本测量
 
