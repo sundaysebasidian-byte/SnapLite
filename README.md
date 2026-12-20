@@ -45,7 +45,7 @@ plutil -lint outputs/SnapLite.app/Contents/Info.plist
 codesign --verify --deep --strict outputs/SnapLite.app
 ```
 
-当前机器的 Command Line Tools 不提供 XCTest 模块，所以没有伪造 `swift test` 结果。`Scripts/smoke_test.sh` 做编译产物和可执行文件检查，应用包还会做 plist 与签名校验。真实截图、标注、OCR、延时和滚动路径已经在解锁图形会话中验证。录屏仍需要在“系统设置 → 隐私与安全性 → 屏幕与系统音频录制”中为 SnapLite 打开开关后才能生成 MOV。
+当前机器的 Command Line Tools 不提供 XCTest 模块，所以没有伪造 `swift test` 结果。`Scripts/smoke_test.sh` 做编译产物和可执行文件检查，应用包还会做 plist 与签名校验。真实截图、标注、OCR、延时和滚动路径已经在解锁图形会话中验证。ScreenCaptureKit 独立录制探针可以生成 MP4，应用内录屏仍需要在“系统设置 → 隐私与安全性 → 屏幕与系统音频录制”中为 SnapLite 打开开关。
 
 ## 设计取舍
 

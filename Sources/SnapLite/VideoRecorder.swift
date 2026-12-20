@@ -153,10 +153,8 @@ private final class ModernVideoRecorder: NSObject, SCRecordingOutputDelegate {
 
     func stop() {
         guard let stream else { return }
-        Task { @MainActor [weak self] in
+        Task { @MainActor in
             try? await stream.stopCapture()
-            self?.stream = nil
-            self?.output = nil
         }
     }
 
@@ -177,6 +175,8 @@ private final class ModernVideoRecorder: NSObject, SCRecordingOutputDelegate {
     private func complete(url: URL?) {
         guard !finished else { return }
         finished = true
+        stream = nil
+        output = nil
         onFinish(url)
     }
 }

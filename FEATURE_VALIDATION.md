@@ -8,7 +8,7 @@
 | OCR | `Vision.VNRecognizeTextRequest`，中文简体和英文，结果复制到剪贴板 | 真实预览按钮显示 `SnapLite OCR 123` 与中文文本，关闭结果框后状态变为 `OCR 文字已复制` | OCR 结果依赖图片清晰度，未做表格或版面结构化 |
 | 延时截图 | 状态栏按钮显示 3、2、1，短生命周期 `Timer` 后进入区域选择 | 真实倒计时后出现全屏遮罩，拖拽选区成功生成新的 ScreenCaptureKit 预览图 | 倒计时秒数目前固定为 3 秒 |
 | 滚动截图 | 固定选区分段采集，用户滚动后点击继续，完成后按 80 px 重叠纵向拼接 | 真实面板完成两段采集，点击“完成拼接”生成纵向预览图，结果尺寸为 580×753 | 当前是手动继续与固定重叠，不会自动驱动网页滚动或做内容去重 |
-| 视频录制 | macOS 15+ 使用 `SCStream` + `SCRecordingOutput`，旧系统回退 `AVCaptureScreenInput`，保存到 `~/Movies/SnapLite` | 已验证系统权限开关位置和拒绝路径。当前 SnapLite 在“屏幕与系统音频录制”中仍为关闭状态，真实录制未生成文件，应用会显示明确失败提示 | 需要在系统设置中用 Touch ID 或账户密码打开 SnapLite 后重新验收 MP4 输出 |
+| 视频录制 | macOS 15+ 使用 `SCStream` + `SCRecordingOutput`，旧系统回退 `AVCaptureScreenInput`，保存到 `~/Movies/SnapLite` | 独立 ScreenCaptureKit 录制探针已生成一个 1.6 MB MP4。SnapLite bundle 在系统设置中仍为关闭状态，真实 App 录制会显示明确失败提示 | 需要在系统设置中用 Touch ID 或账户密码打开 SnapLite 后重新验收应用内 MP4 输出 |
 
 ## 真实权限与截图路径
 
